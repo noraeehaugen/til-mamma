@@ -24,9 +24,10 @@
     width: min(380px, calc(100vw - 32px)); height: min(calc(100svh - 64px), 690px);
     background: var(--paper); overflow: hidden;
     box-shadow: 0 1px 2px rgba(70, 35, 20, .14), 0 14px 30px rgba(70, 35, 20, .10); }
-  .scene { position: absolute; inset: 0; display: none; flex-direction: column; justify-content: center; gap: 26px;
-    padding: 34px 26px; }
-  .scene.show { display: flex; }
+  .scene { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 26px;
+    padding: 34px 26px; opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .5s ease, visibility 0s linear .5s; }
+  .scene.show { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .5s ease .15s, visibility 0s; }
   .col { width: 100%; max-width: 420px; margin: 0 auto; }
 
   h1 { font-weight: 400; font-size: clamp(34px, 10vw, 44px); line-height: 1.02; letter-spacing: -.01em; }
@@ -53,7 +54,16 @@
   /* billett */
   #ticket { justify-content: flex-start; gap: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .reveal { position: relative; margin-top: auto; }
-  .joke-box { text-align: center; padding: 120px 10px; margin-top: auto; }
+  .joke-box { text-align: center; padding: 40px 10px; margin-top: auto; }
+  #lotto { background: #e4e5e7 repeating-radial-gradient(circle at 120% 120%, transparent 0 13px, rgba(200,40,50,.28) 13px 14px);
+    padding: 16px 10px 22px; color: #1b1b1b; font-family: "Arial Narrow", "Helvetica Neue", Arial, sans-serif; }
+  .lotto-rule { font-size: 12px; line-height: 1.05; font-weight: 600; margin-bottom: 10px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 22px; column-gap: 4px; }
+  .grid span { display: block; line-height: 1; }
+  .grid b { display: block; font-size: 30px; font-weight: 700; letter-spacing: -.06em; transform: scaleX(.82); }
+  .grid i { display: block; font-style: normal; font-size: 10px; font-weight: 600; letter-spacing: .02em; margin-top: 2px; }
+  #lol { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; background: var(--paper); }
+  #lotto.tw-hide { visibility: hidden; }
   .joke-box p { font-size: 20px; margin-top: 10px; }
   .center { text-align: center; }
   #joke .again-row { margin-bottom: auto; }
@@ -64,12 +74,16 @@
   #wh.spinning { transition: transform 4.2s cubic-bezier(.12,.8,.18,1); }
   #spin:disabled { opacity: .35; }
   .tw-hide { visibility: hidden; }
+  #tk .bw, .facts li, .again-bottom, #lotto, #lol { transition: opacity .6s ease, transform .6s ease, visibility 0s; }
+  #tk .bw.tw-hide, .facts li.tw-hide, .again-bottom.tw-hide, #lotto.tw-hide, #lol.tw-hide { opacity: 0; transform: translateY(6px);
+    transition: opacity .4s ease, transform .4s ease, visibility 0s linear .4s; }
   .photo { display: block; width: 100%; height: auto; border: 8px solid #fff; box-shadow: 0 1px 4px rgba(60,20,10,.25); transform: rotate(-1.5deg); }
   #scratch { position: absolute; left: -10px; right: -10px; top: -10px; bottom: -10px; width: calc(100% + 20px); height: calc(100% + 20px);
     touch-action: none; cursor: grab; z-index: 3; }
-  #scratch.gone { display: none; }
-  .again-row { visibility: hidden; }
-  .again-row.vis { visibility: visible; }
+  #scratch { transition: opacity .45s ease; }
+  #scratch.gone { opacity: 0; pointer-events: none; }
+  .again-row { visibility: hidden; opacity: 0; transition: opacity .5s ease, visibility 0s linear .5s; }
+  .again-row.vis { visibility: visible; opacity: 1; transition: opacity .5s ease, visibility 0s; }
   .again-bottom { margin-bottom: auto; }
   #ticket .head { position: relative; }
   #ticket .facts { margin-top: 26px; }
@@ -150,8 +164,14 @@
 <!-- spøk under skrapeloddet -->
 <section class="scene" id="joke">
   <div class="reveal joke-box">
-    <h1>Haha, kødda.</h1>
-    <p>Ingen av oss har 1 million.</p>
+    <div id="lotto">
+      <p class="lotto-rule">Tre like<br>gir premie</p>
+      <div class="grid"><span><b>1000000</b><i>1 MILLION</i></span><span><b>50</b><i>FEMTI</i></span><span><b>10000</b><i>10TUSEN</i></span><span><b>25</b><i>TJUEFEM</i></span><span><b>1000000</b><i>1 MILLION</i></span><span><b>500</b><i>5HUNDRE</i></span><span><b>25</b><i>TJUEFEM</i></span><span><b>50</b><i>FEMTI</i></span><span><b>100</b><i>HUNDRE</i></span></div>
+    </div>
+    <div id="lol" class="tw-hide">
+      <h1>Haha, kødda.</h1>
+      <p>Ingen av oss har 1 million.</p>
+    </div>
     <canvas id="scratch" aria-label="Skrap her"></canvas>
   </div>
   <div class="col again-row center"><button class="btn" id="next">Prøv igjen</button></div>
@@ -281,21 +301,30 @@
   const cv = $("scratch"), cx = cv.getContext("2d");
   let scratching = false, last = null, moves = 0;
   function drawCover() {
-    const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    const r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
     cx.setTransform(d, 0, 0, d, 0, 0);
     cx.globalCompositeOperation = "source-over";
-    cx.fillStyle = "#a23a28"; cx.fillRect(0, 0, r.width, r.height);
-    for (let i = 0; i < r.width * r.height / 30; i++) {
-      cx.fillStyle = Math.random() < .5 ? "rgba(255,240,225,.10)" : "rgba(60,15,10,.12)";
-      cx.fillRect(Math.random() * r.width, Math.random() * r.height, 1.2, 1.2);
+    // sølvbelegg som på et ekte skrapelodd
+    const g = cx.createLinearGradient(0, 0, r.width, r.height);
+    g.addColorStop(0, "#b9bcc0"); g.addColorStop(.35, "#e9eaec"); g.addColorStop(.55, "#c3c6ca"); g.addColorStop(.8, "#eceded"); g.addColorStop(1, "#a9acb1");
+    cx.fillStyle = g; cx.fillRect(0, 0, r.width, r.height);
+    for (let i = 0; i < r.width * r.height / 14; i++) {
+      cx.fillStyle = Math.random() < .5 ? "rgba(255,255,255,.35)" : "rgba(80,85,95,.18)";
+      cx.fillRect(Math.random() * r.width, Math.random() * r.height, 1, 1);
     }
-    cx.fillStyle = "#f6f2e9"; cx.textAlign = "center"; cx.textBaseline = "middle";
+    cx.save(); cx.translate(r.width / 2, r.height / 2); cx.rotate(-.35);
+    cx.fillStyle = "rgba(90,95,105,.16)"; cx.font = "800 13px 'Helvetica Neue', Helvetica, Arial, sans-serif";
+    cx.textAlign = "center"; cx.textBaseline = "middle";
+    for (let y = -r.height; y < r.height; y += 26) for (let x = -r.width; x < r.width; x += 92) cx.fillText("SKRAP", x + (y / 26 % 2 ? 46 : 0), y);
+    cx.restore();
+    cx.fillStyle = "#4e5259"; cx.textAlign = "center"; cx.textBaseline = "middle";
     cx.font = "36px 'IM Fell English', Georgia, serif";
     cx.fillText("Skrap og vinn", r.width / 2, r.height / 2 - 22);
     cx.font = "italic 24px 'IM Fell English', Georgia, serif";
     cx.fillText("opptil 1 million", r.width / 2, r.height / 2 + 18);
     cv.classList.remove("gone");
+    $("lotto").classList.remove("tw-hide"); $("lol").classList.add("tw-hide");
     $("next").parentNode.classList.remove("vis");
   }
   function pos(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
@@ -304,7 +333,7 @@
     cx.lineWidth = 46; cx.lineCap = "round"; cx.lineJoin = "round";
     cx.beginPath(); cx.moveTo((last || p).x, (last || p).y); cx.lineTo(p.x + .1, p.y + .1); cx.stroke();
     last = p;
-    if (++moves % 12 === 0) checkDone();
+    if (++moves % 40 === 0) requestAnimationFrame(checkDone);
   }
   function checkDone() {
     const w = cv.width, h = cv.height;
@@ -312,7 +341,15 @@
     const data = cx.getImageData(0, 0, w, h).data;
     let clear = 0, total = 0;
     for (let y = 0; y < h; y += 12) for (let x = 0; x < w; x += 12) { total++; if (data[(y * w + x) * 4 + 3] < 40) clear++; }
-    if (clear / total > .5) { cv.classList.add("gone"); $("next").parentNode.classList.add("vis"); }
+    if (clear / total > .6) {
+      cv.classList.add("gone");
+      const id = runId;
+      setTimeout(() => {
+        if (id !== runId) return;
+        $("lotto").classList.add("tw-hide"); $("lol").classList.remove("tw-hide");
+        $("next").parentNode.classList.add("vis");
+      }, 1800);
+    }
   }
   cv.addEventListener("pointerdown", e => { scratching = true; last = null; cv.setPointerCapture(e.pointerId); scratchTo(pos(e)); });
   cv.addEventListener("pointermove", e => { if (scratching) scratchTo(pos(e)); });
